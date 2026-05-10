@@ -20,7 +20,7 @@ export async function AuthInternal(
 
   const csrfDisabled = authOptions.skipCSRFCheck === skipCSRFCheck
 
-  const { options, cookies } = await init({
+  const { options, cookies, callbackUrlCookie } = await init({
     authOptions,
     action,
     providerId,
@@ -37,6 +37,13 @@ export async function AuthInternal(
     request.cookies,
     options.logger
   )
+
+  // Persist the callback URL cookie only if the user is not already
+  // logged in; an existing session means the callback URL flow does
+  // not need to be primed.
+  if (callbackUrlCookie && !sessionStore.value) {
+    cookies.push(callbackUrlCookie)
+  }
 
   if (method === "GET") {
     const render = renderPage({ ...options, query: request.query, cookies })

@@ -64,6 +64,7 @@ export async function init({
 }: InitParams): Promise<{
   options: InternalOptions
   cookies: cookie.Cookie[]
+  callbackUrlCookie?: cookie.Cookie
 }> {
   const logger = setLogger(config)
   const { providers, provider } = parseProviders({ url, providerId, config })
@@ -177,15 +178,19 @@ export async function init({
     paramValue: reqCallbackUrl,
   })
   options.callbackUrl = callbackUrl
-  if (callbackUrlCookie) {
-    cookies.push({
-      name: options.cookies.callbackUrl.name,
-      value: callbackUrlCookie,
-      options: options.cookies.callbackUrl.options,
-    })
-  }
 
-  return { options, cookies }
+  // Build the callback URL cookie but defer writing it to the end of the
+  // flow so the caller can skip persisting it when the user is already
+  // logged in.
+  const pendingCallbackUrlCookie: cookie.Cookie | undefined = callbackUrlCookie
+    ? {
+        name: options.cookies.callbackUrl.name,
+        value: callbackUrlCookie,
+        options: options.cookies.callbackUrl.options,
+      }
+    : undefined
+
+  return { options, cookies, callbackUrlCookie: pendingCallbackUrlCookie }
 }
 
 type Method = (...args: any[]) => Promise<any>
